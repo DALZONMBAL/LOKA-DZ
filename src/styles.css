@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{font-family:'DM Sans',sans-serif;color:#122541;background:#edf4fc;font-synthesis:none;text-rendering:optimizeLegibility;font-weight:400}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,#fff 0,transparent 42%),#edf4fc}.app-shell{max-width:1160px;margin:auto;padding:0 34px 120px}
+/* System font stack avoids blocking first render on external font downloads. */
+:root{font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#122541;background:#edf4fc;font-synthesis:none;text-rendering:optimizeLegibility;font-weight:400}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,#fff 0,transparent 42%),#edf4fc}.app-shell{max-width:1160px;margin:auto;padding:0 34px 120px}
 .site-header{margin:0 -34px 28px;padding:0 34px 18px;background:linear-gradient(112deg,#287bd4 0%,#6e91d8 52%,#dfa5c5 100%);box-shadow:0 12px 34px #447ab329}
 .topbar{height:82px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#fff;font-family:Manrope,sans-serif;font-size:19px;font-weight:800;letter-spacing:-.8px}.brand b{color:#eaf4ff}.brand small{display:block;font:700 8px 'DM Sans';letter-spacing:1.7px;color:#eff5ff;margin-top:1px}.brand-mark{width:39px;height:39px;border-radius:14px;display:grid;place-items:center;color:white;font:800 23px Manrope;background:linear-gradient(145deg,#9bd0ff,#1763d4);box-shadow:0 7px 18px #163e7655;border:1px solid #ffffff55}.header-actions{display:flex;align-items:center;gap:12px}.location{display:flex;align-items:center;gap:7px;color:#fff;font-size:13px;font-weight:600;background:#ffffff20;border:1px solid #ffffff55;padding:10px 14px;border-radius:30px;box-shadow:0 4px 16px #183f6a12;backdrop-filter:blur(12px)}.location svg{color:#fff}.chevron{font-size:17px;margin-left:3px}.signin-btn{width:clamp(132px,18vw,190px);height:60px;border:1px solid #fff;border-radius:4px;background:#ffffff1a;color:#fff;font:800 15px 'DM Sans';cursor:pointer;backdrop-filter:blur(10px);transition:background .2s}.signin-btn:hover{background:#ffffff30}
 .search-wrap{margin:0 16px}.searchbox{height:52px;display:flex;align-items:center;gap:13px;padding:0 17px;background:#ffffff80;border:1px solid #ffffffd9;border-radius:999px;box-shadow:0 8px 24px #234b7412;color:#65758b;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}.searchbox input{border:0;outline:0;background:transparent;flex:1;min-width:0;font:500 14px 'DM Sans';color:#173452}.searchbox input::placeholder{color:#66758a}.searchbox button{border:0;background:transparent;color:#64758a;width:30px;height:34px;display:grid;place-items:center;cursor:pointer}
@@ -41,3 +41,25 @@ footer{text-align:center;padding:15px 0 20px;color:#9aabc0;font-size:10px}footer
 .spin{animation:authspin 1s linear infinite}@keyframes authspin{to{transform:rotate(360deg)}}
 .signin-btn{display:flex;align-items:center;justify-content:center;gap:7px}
 @media(max-width:500px){.auth-modal{padding:25px 20px 20px;border-radius:23px}.auth-modal h2{font-size:24px}.auth-backdrop{padding:10px}}
+
+/* Navigation and loading improvements */
+@font-face{font-family:system-ui;src:local("Arial")}
+.messages-page{min-height:58vh;padding:24px 0 40px}
+.messages-intro{color:#748ba5;font-size:13px;line-height:1.7;margin:-5px 0 22px}
+.conversation-list{display:grid;gap:10px}
+.conversation-card{display:flex;align-items:center;gap:13px;padding:15px;border-radius:17px;background:#ffffffc7;border:1px solid #fff;box-shadow:0 8px 25px #274e7410}
+.conversation-avatar{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:#e4f1ff;color:#287bc9}
+.conversation-card>div:nth-child(2){min-width:0;flex:1}
+.conversation-card b,.conversation-card span{display:block}
+.conversation-card b{font:700 13px Manrope,sans-serif;color:#203c5c}
+.conversation-card span{font-size:11px;color:#8094aa;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conversation-card time{font-size:10px;color:#91a2b4}
+.contact-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;padding:10px;border:1px solid #cfe3f8;border-radius:10px;background:#edf6ff;color:#236db3;font:700 11px 'DM Sans';cursor:pointer}
+.loading-state{display:flex;align-items:center;justify-content:center;gap:10px;padding:32px;color:#6d86a0;font-size:12px}
+.db-notice{padding:12px 14px;margin-bottom:14px;border-radius:12px;background:#fff6e8;border:1px solid #ffe1b5;color:#95601c;font-size:11px;line-height:1.5}
+.toast-notice{position:fixed;z-index:120;left:18px;right:18px;bottom:100px;max-width:600px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:13px 16px;border:1px solid #ffffff80;border-radius:15px;background:#102b49ed;color:#fff;box-shadow:0 12px 35px #061a3540;font-size:12px}
+.toast-notice button{border:0;background:transparent;color:#fff;font-size:22px;cursor:pointer}
+.messages-empty{min-height:260px}
+.floating-nav button:nth-child(3){background:linear-gradient(145deg,#398ee4,#1459a6);box-shadow:0 8px 20px #1c65b45c;transform:translateY(-9px);width:56px;height:56px;border:3px solid #edf4fc}
+.floating-nav button:nth-child(3).nav-active{background:linear-gradient(145deg,#4aa4f5,#1765b9)}
+@media(max-width:700px){.messages-page{padding-top:18px}.conversation-card{padding:12px}.floating-nav button:nth-child(3){width:56px;height:56px}}
