@@ -32,8 +32,9 @@ Deno.serve(async (req) => {
     const body = await req.json()
     const action = String(body.action ?? '')
     const pin = String(body.pin ?? '')
-    const identifier = String(body.identifier ?? '').trim()
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+    const identifier = String(body.identifier ?? (action === 'register' ? body.email ?? body.phone ?? '' : '')).trim()
+    const forwarded = req.headers.get('x-forwarded-for')?.split(',').map((value) => value.trim()).filter(Boolean)
+    const ip = req.headers.get('cf-connecting-ip') ?? forwarded?.[forwarded.length - 1] ?? 'unknown'
 
     if (!/^\d{6}$/.test(pin)) return json({ error: 'Le PIN doit contenir exactement 6 chiffres.' }, 400)
     if (!['register', 'login'].includes(action)) return json({ error: 'Demande invalide.' }, 400)
