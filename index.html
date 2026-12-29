@@ -21,6 +21,19 @@
   <body>
     <div id="loka-boot" aria-label="Chargement de LOKA DZ"><div class="boot-card"><div class="boot-mark">L</div><strong>LOKA DZ</strong><p>ACHÈTE · VENDS · TROUVE</p><div class="boot-ring"></div></div></div>
     <div id="root"></div>
+    <script>
+      // Never leave visitors trapped on the boot screen if a JS asset fails.
+      window.setTimeout(() => {
+        if (!document.documentElement.classList.contains('app-ready')) {
+          const boot = document.getElementById('loka-boot');
+          if (boot) {
+            boot.innerHTML = '<div class="boot-card" style="max-width:340px;padding:24px"><div class="boot-mark">L</div><strong>LOKA DZ</strong><p>LE CHARGEMENT PREND PLUS DE TEMPS QUE PRÉVU</p><button onclick="window.location.reload()" style="border:0;border-radius:12px;padding:13px 20px;background:#73bdff;color:#08203a;font-weight:800;cursor:pointer">Réessayer</button><p style="margin-top:14px;line-height:1.6;letter-spacing:.3px">Si cet écran revient, ferme puis rouvre le site. Notre équipe a été informée du problème.</p></div>';
+            boot.style.opacity = '1';
+            boot.style.visibility = 'visible';
+          }
+        }
+      }, 9000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
