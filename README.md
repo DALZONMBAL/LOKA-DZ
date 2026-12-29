@@ -18,6 +18,12 @@ LOKA DZ est une marketplace de proximité dédiée à l'achat et à la vente d'a
 - Supabase Auth, PostgreSQL et Edge Functions
 - CSS responsive (design system Liquid Glass)
 
+## Comptes LOKA DZ indépendants de TESTE
+- LOKA DZ et TESTE utilisent le même projet Supabase, mais leurs comptes applicatifs sont séparés.
+- LOKA conserve son PIN numérique à 6 chiffres ; les identifiants et codes de TESTE ne sont pas réutilisés.
+- LOKA utilise une adresse technique interne pour Supabase Auth : l'e-mail réel reste dans `public.profiles`. Cela permet à une même personne d'utiliser le même e-mail dans les deux applications sans partager son identité de connexion.
+- Les utilisateurs LOKA sont marqués côté serveur avec `app_metadata.app = loka` et ne doivent pas recevoir de portefeuille, carte ou profil TESTE.
+
 ## Authentification préparée
 - Inscription : nom, téléphone, e-mail, PIN numérique de 6 chiffres et confirmation du PIN.
 - Connexion : téléphone ou e-mail + PIN.
@@ -30,13 +36,14 @@ LOKA DZ est une marketplace de proximité dédiée à l'achat et à la vente d'a
 
 ## Configuration nécessaire avant utilisation
 
-1. Créer un projet Supabase.
-2. Ouvrir le SQL Editor du projet et exécuter le fichier `supabase/migrations/0001_profiles_and_auth_limits.sql`.
-3. Déployer l'Edge Function `loka-auth` depuis `supabase/functions/loka-auth/index.ts`. Les variables serveur Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` doivent rester côté serveur.
-4. Ajouter les variables frontend de `.env.example` dans la configuration de l'hébergeur :
+1. Utiliser le projet Supabase déjà utilisé par TESTE.
+2. Dans le SQL Editor de ce projet, exécuter une seule fois `DALZONMBAL/teste/supabase/loka_auth_isolation.sql` pour empêcher la création automatique de comptes TESTE pour les inscriptions LOKA.
+3. Exécuter `supabase/migrations/0001_profiles_and_auth_limits.sql` dans le dépôt LOKA DZ.
+4. Déployer ou redéployer l'Edge Function `loka-auth` depuis `supabase/functions/loka-auth/index.ts`. Les variables serveur Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` doivent rester côté serveur.
+5. Ajouter les variables frontend de `.env.example` dans la configuration de l'hébergeur :
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-5. Relancer le build et tester inscription, connexion par téléphone, connexion par e-mail et déconnexion.
+6. Relancer le build et tester inscription, connexion par téléphone, connexion par e-mail et déconnexion.
 
 Ne jamais publier la clé `service_role`, ni la mettre dans le code frontend ou dans GitHub.
 
