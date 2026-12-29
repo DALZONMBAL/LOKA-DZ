@@ -21,7 +21,7 @@ export default function MediaCenter({ userId, onNotice, onListingsChanged }: Pro
   useEffect(()=>{ let alive=true; (async()=>{
     if(!supabase||!userId){setLoading(false);return}
     const {data,error}=await supabase.from('loka_profiles').select('full_name,phone,avatar_url').eq('id',userId).maybeSingle()
-    if(alive){if(error)onNotice('Impossible de charger ton profil. Vérifie la migration SQL LOKA.');else setProfile(data);setLoading(false)}
+    if(alive){if(error)onNotice('Erreur profil LOKA : '+error.message);else if(!data)onNotice('Profil introuvable pour ce compte. Vérifie le déclencheur SQL loka_create_profile_after_signup.');else setProfile(data);setLoading(false)}
   })();return()=>{alive=false}},[userId])
 
   const uploadAvatar=async()=>{
