@@ -1,15 +1,17 @@
-const CACHE_NAME = 'loka-shell-v1'
+const CACHE_NAME = 'loka-shell-v2'
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './loka-icon.svg']
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
-    const appEntry = new URL('./', self.registration.scope)
-    try {
-      const response = await fetch(new Request(appEntry, { cache: 'reload' }))
-      if (response.ok) await cache.put(appEntry, response)
-    } catch {
-      // The app can still install when the first network request is unavailable.
-    }
+    await Promise.all(APP_SHELL.map(async path => {
+      try {
+        const response = await fetch(path, { cache: 'reload' })
+        if (response.ok) await cache.put(new URL(path, self.registration.scope), response)
+      } catch {
+        // Keep installation available if one optional shell resource is offline.
+      }
+    }))
     await self.skipWaiting()
   })())
 })
@@ -27,7 +29,6 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
 
   const url = new URL(request.url)
-  // Never cache Supabase, profile photos, or any other third-party/user data.
   if (url.origin !== self.location.origin) return
 
   if (request.mode === 'navigate') {
@@ -50,8 +51,7 @@ self.addEventListener('fetch', event => {
     return
   }
 
-  // Vite's fingerprinted build assets are safe to cache. New builds use new URLs.
-  if (url.pathname.includes('/assets/')) {
+  if (url.pathname.includes('/assets/') || url.pathname.endsWith('/loka-icon.svg') || url.pathname.endsWith('/manifest.webmanifest')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME)
       const cached = await cache.match(request)
