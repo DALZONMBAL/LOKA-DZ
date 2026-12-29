@@ -31,10 +31,10 @@ export default function MediaCenter({ userId, onNotice, onListingsChanged }: Pro
     const ext=avatar.name.split('.').pop()?.toLowerCase()||'jpg'
     const path=userId+'/'+crypto.randomUUID()+'.'+ext
     const {error:uploadError}=await supabase.storage.from('loka-avatars').upload(path,avatar,{upsert:false,contentType:avatar.type})
-    if(uploadError){onNotice('Envoi de la photo impossible. Vérifie le bucket loka-avatars.');setSaving(false);return}
+    if(uploadError){onNotice('Erreur photo : ' + uploadError.message);setSaving(false);return}
     const {data}=supabase.storage.from('loka-avatars').getPublicUrl(path)
     const {error:updateError}=await supabase.from('loka_profiles').update({avatar_url:data.publicUrl}).eq('id',userId)
-    if(updateError){onNotice('Photo envoyée, mais le profil n’a pas pu être actualisé.');setSaving(false);return}
+    if(updateError){onNotice('Erreur enregistrement du profil : ' + updateError.message);setSaving(false);return}
     setProfile(p=>p?{...p,avatar_url:data.publicUrl}:p);setAvatar(null);onNotice('Photo de profil mise à jour.');setSaving(false)
   }
 
@@ -50,11 +50,11 @@ export default function MediaCenter({ userId, onNotice, onListingsChanged }: Pro
       const ext=file.name.split('.').pop()?.toLowerCase()||'jpg'
       const path=userId+'/'+listingId+'/'+crypto.randomUUID()+'.'+ext
       const {error}=await supabase.storage.from('loka-listing-images').upload(path,file,{contentType:file.type,upsert:false})
-      if(error){onNotice('Une photo du produit n’a pas pu être envoyée.');setSaving(false);return}
+      if(error){onNotice('Erreur photo du produit : ' + error.message);setSaving(false);return}
       urls.push(supabase.storage.from('loka-listing-images').getPublicUrl(path).data.publicUrl)
     }
     const {error}=await supabase.from('loka_listings').insert({id:listingId,owner_id:userId,title:title.trim(),description:description.trim(),price:price.trim(),area:area.trim(),category,condition,image_url:urls[0],image_urls:urls,status:'active'})
-    if(error){onNotice('Annonce non publiée. Vérifie la migration SQL des images et réessaie.');setSaving(false);return}
+    if(error){onNotice('Erreur publication : ' + error.message);setSaving(false);return}
     setTitle('');setDescription('');setPrice('');setArea('');setPhotos([]);onListingsChanged();onNotice('Annonce publiée avec ses photos.');setSaving(false)
   }
 
