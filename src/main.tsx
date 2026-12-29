@@ -12,6 +12,23 @@ class AppErrorBoundary extends Component<{children:ReactNode},{hasError:boolean}
     return this.props.children
   }
 }
+// PWA: install the service worker and check for new versions on each launch.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const hadController = Boolean(navigator.serviceWorker.controller)
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) window.location.reload()
+    }, { once: true })
+
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+      scope: import.meta.env.BASE_URL,
+      updateViaCache: 'none',
+    }).then(registration => registration.update()).catch(error => {
+      console.warn('LOKA DZ: PWA service worker registration failed:', error)
+    })
+  })
+}
+
 const rootElement=document.getElementById('root')
 if(!rootElement){document.body.innerHTML='<main style="padding:30px;font-family:Arial">LOKA DZ : élément principal introuvable. Vérifie index.html.</main>'}
 else{
