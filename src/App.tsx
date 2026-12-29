@@ -101,7 +101,7 @@ function App() {
         {(item.name==='Messages'||item.name==='Profil')&&<i className="notification-dot"/>}
       </button>)}
     </nav>
-    <footer><span>LOKA DZ</span> · Un projet de Dalzon Entreprise</footer>
+    <footer><span>LOKA DZ</span> · Un projet de Dalzon Entreprise · <a href="./legal.html" style={{color:"inherit",textDecoration:"underline"}}>Confidentialité & informations légales</a></footer>
     {authOpen && <AuthModal onClose={()=>setAuthOpen(false)} onAuthenticated={(name)=>setAccountName(name)}/>}
   </div>
 }
