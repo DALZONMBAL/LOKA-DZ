@@ -1,4 +1,16 @@
 -- LOKA DZ: authentification directe via Supabase Auth, sans Edge Function.
+-- Migration autonome : la table profil existe aussi si la migration 0001 n'a pas encore été lancée.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null check (char_length(full_name) between 2 and 70),
+  phone text not null unique check (char_length(phone) between 8 and 20),
+  email text not null unique,
+  neighborhood text,
+  avatar_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Le marqueur est appliqué côté base avant le trigger TESTE afin d'isoler les comptes.
 create or replace function public.loka_mark_auth_user()
 returns trigger
@@ -38,7 +50,7 @@ begin
     v_name := 'Utilisateur LOKA';
   end if;
   if char_length(v_phone) < 8 or char_length(v_phone) > 20 then
-    v_phone := 'LOKA-' || new.id::text;
+    v_phone := 'LOKA-' || right(new.id::text, 12);
   end if;
   insert into public.profiles(id, full_name, phone, email)
   values(new.id, v_name, v_phone, lower(new.email))
