@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react'
 import { X, ShieldCheck, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Props = { onClose: () => void; onAuthenticated: (name: string) => void }
+type Props = { onClose: () => void; onAuthenticated: (name: string, userId: string) => void }
 
 export default function AuthModal({ onClose, onAuthenticated }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -91,7 +91,7 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
       if (sessionError) throw sessionError
 
       const name = data.user?.user_metadata?.full_name || fullName.trim() || 'Mon compte'
-      onAuthenticated(name)
+      onAuthenticated(name, data.user.id)
       onClose()
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Une erreur est survenue.'
