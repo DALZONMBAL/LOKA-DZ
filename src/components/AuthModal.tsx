@@ -20,7 +20,7 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
     event.preventDefault()
     setError('')
     setSuccess('')
-    if (!/^\\d{6}$/.test(pin)) {
+    if (!/^\d{6}$/.test(pin)) {
       setError('Ton PIN doit contenir exactement 6 chiffres.')
       return
     }
@@ -29,7 +29,7 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
         setError('Les deux PIN ne correspondent pas.')
         return
       }
-      if (!/^\\+?[0-9\\s().-]{8,22}$/.test(phone.trim())) {
+      if (!/^\+?[0-9\s().-]{8,22}$/.test(phone.trim())) {
         setError('Entre un numéro de téléphone valide avec indicatif si nécessaire.')
         return
       }
@@ -93,9 +93,9 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
         </>}
         <label>Adresse e-mail<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="exemple@email.com"/></label>
         <label>PIN secret à 6 chiffres
-          <span className="pin-field"><input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} type={showPin ? 'text' : 'password'} value={pin} onChange={e => setPin(e.target.value.replace(/\\D/g, '').slice(0,6))} placeholder="••••••"/><button type="button" onClick={() => setShowPin(v => !v)} aria-label={showPin ? 'Masquer le PIN' : 'Afficher le PIN'}>{showPin ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>
+          <span className="pin-field"><input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} type={showPin ? 'text' : 'password'} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0,6))} placeholder="••••••"/><button type="button" onClick={() => setShowPin(v => !v)} aria-label={showPin ? 'Masquer le PIN' : 'Afficher le PIN'}>{showPin ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>
         </label>
-        {mode === 'register' && <label>Confirmer le PIN<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="new-password" type={showPin ? 'text' : 'password'} value={confirmPin} onChange={e => setConfirmPin(e.target.value.replace(/\\D/g, '').slice(0,6))} placeholder="Répète ton PIN"/></label>}
+        {mode === 'register' && <label>Confirmer le PIN<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="new-password" type={showPin ? 'text' : 'password'} value={confirmPin} onChange={e => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0,6))} placeholder="Répète ton PIN"/></label>}
         {error && <div className="auth-message error">{error}</div>}
         {success && <div className="auth-message success">{success}</div>}
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? <><LoaderCircle className="spin" size={18}/> Patiente...</> : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
