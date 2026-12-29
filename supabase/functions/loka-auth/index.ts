@@ -35,15 +35,15 @@ Deno.serve(async (req) => {
     const action = String(body.action ?? '')
     const pin = String(body.pin ?? '')
     if (!['register', 'login'].includes(action)) return json({ error: 'Demande invalide.' }, 400)
-    if (!/^\\d{6}$/.test(pin)) return json({ error: 'Le PIN doit contenir exactement 6 chiffres.' }, 400)
+    if (!/^\d{6}$/.test(pin)) return json({ error: 'Le PIN doit contenir exactement 6 chiffres.' }, 400)
 
     if (action === 'register') {
       const fullName = String(body.fullName ?? '').trim()
-      const phone = String(body.phone ?? '').replace(/[\\s().-]/g, '')
+      const phone = String(body.phone ?? '').replace(/[\s().-]/g, '')
       const email = String(body.email ?? '').trim().toLowerCase()
       if (fullName.length < 2 || fullName.length > 70) return json({ error: 'Entre un nom valide (2 à 70 caractères).' }, 400)
-      if (!/^\\+?[0-9]{8,19}$/.test(phone)) return json({ error: 'Entre un numéro de téléphone valide.' }, 400)
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: 'Entre une adresse e-mail valide.' }, 400)
+      if (!/^\+?[0-9]{8,19}$/.test(phone)) return json({ error: 'Entre un numéro de téléphone valide.' }, 400)
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Entre une adresse e-mail valide.' }, 400)
 
       const [{ data: byPhone, error: phoneError }, { data: byEmail, error: emailError }] = await Promise.all([
         admin.from('loka_profiles').select('id').eq('phone', phone).maybeSingle(),
@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
     const identifier = String(body.identifier ?? '').trim()
     if (!identifier) return json({ error: 'Entre ton e-mail ou ton téléphone LOKA.' }, 400)
     const isEmail = identifier.includes('@')
-    const normalized = isEmail ? identifier.toLowerCase() : identifier.replace(/[\\s().-]/g, '')
+    const normalized = isEmail ? identifier.toLowerCase() : identifier.replace(/[\s().-]/g, '')
     const lookup = isEmail
       ? admin.from('loka_profiles').select('id').eq('email', normalized)
       : admin.from('loka_profiles').select('id').eq('phone', normalized)
