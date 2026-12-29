@@ -20,56 +20,82 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
     event.preventDefault()
     setError('')
     setSuccess('')
+
     if (!/^\d{6}$/.test(pin)) {
       setError('Ton PIN doit contenir exactement 6 chiffres.')
       return
     }
+
     if (mode === 'register') {
       if (pin !== confirmPin) {
         setError('Les deux PIN ne correspondent pas.')
+        return
+      }
+      if (fullName.trim().length < 2) {
+        setError('Entre ton nom complet.')
         return
       }
       if (!/^\+?[0-9\s().-]{8,22}$/.test(phone.trim())) {
         setError('Entre un numéro de téléphone valide avec indicatif si nécessaire.')
         return
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Entre une adresse e-mail valide.')
+        return
+      }
     }
+
     setLoading(true)
     try {
-      if (mode === 'register') {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
-          password: pin,
-          options: {
-            data: { app: 'loka', full_name: fullName.trim(), phone: phone.trim() },
-          },
-        })
-        if (signUpError) throw signUpError
-        if (data.session) {
-          onAuthenticated(data.user?.user_metadata?.full_name || fullName.trim())
-          onClose()
-        } else {
-          setSuccess('Compte créé. Vérifie ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.')
-          setMode('login')
-          setPin('')
-          setConfirmPin('')
+      if (!supabase) throw new Error('Le service de connexion est indisponible.')
+
+      const { data, error: functionError } = await supabase.functions.invoke('loka-auth', {
+        body: mode === 'register'
+          ? {
+              action: 'register',
+              fullName: fullName.trim(),
+              phone: phone.trim(),
+              email: email.trim().toLowerCase(),
+              pin,
+            }
+          : {
+              action: 'login',
+              identifier: email.trim().toLowerCase(),
+              pin,
+            },
+      })
+
+      if (functionError) {
+        let message = functionError.message || 'La connexion a échoué.'
+        const context = (functionError as { context?: unknown }).context
+        if (context instanceof Response) {
+          try {
+            const payload = await context.clone().json()
+            if (payload?.error) message = String(payload.error)
+          } catch {
+            // Keep the original Supabase error message.
+          }
         }
-      } else {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
-          password: pin,
-        })
-        if (signInError) throw signInError
-        onAuthenticated(data.user?.user_metadata?.full_name || 'Mon compte')
-        onClose()
+        throw new Error(message)
       }
+
+      if (data?.error) throw new Error(String(data.error))
+      if (!data?.access_token || !data?.refresh_token) {
+        throw new Error('Réponse de connexion incomplète. Réessaie.')
+      }
+
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      })
+      if (sessionError) throw sessionError
+
+      const name = data.user?.user_metadata?.full_name || fullName.trim() || 'Mon compte'
+      onAuthenticated(name)
+      onClose()
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Une erreur est survenue.'
-      setError(message.includes('Invalid login credentials')
-        ? 'E-mail ou PIN incorrect.'
-        : message.includes('User already registered')
-          ? 'Cette adresse e-mail possède déjà un compte.'
-          : message)
+      setError(message)
     } finally {
       setLoading(false)
     }
@@ -100,7 +126,7 @@ export default function AuthModal({ onClose, onAuthenticated }: Props) {
         {success && <div className="auth-message success">{success}</div>}
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? <><LoaderCircle className="spin" size={18}/> Patiente...</> : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
       </form>
-      <div className="auth-security"><ShieldCheck size={16}/><span>Connexion directe et sécurisée par Supabase Auth. Ton PIN n'est jamais enregistré dans le profil.</span></div>
+      <div className="auth-security"><ShieldCheck size={16}/><span>Compte LOKA indépendant de TESTE. Ton PIN est vérifié par le service sécurisé et n'est pas stocké dans ton profil.</span></div>
       <p className="auth-legal">Utilise une adresse e-mail à laquelle tu as accès et protège ton PIN.</p>
     </section>
   </div>
