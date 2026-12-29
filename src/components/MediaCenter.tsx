@@ -20,7 +20,7 @@ export default function MediaCenter({ userId, onNotice, onListingsChanged }: Pro
 
   useEffect(()=>{ let alive=true; (async()=>{
     if(!supabase||!userId){setLoading(false);return}
-    const {data,error}=await supabase.from('profiles').select('full_name,phone,avatar_url').eq('id',userId).maybeSingle()
+    const {data,error}=await supabase.from('loka_profiles').select('full_name,phone,avatar_url').eq('id',userId).maybeSingle()
     if(alive){if(error)onNotice('Impossible de charger ton profil. Vérifie la migration SQL LOKA.');else setProfile(data);setLoading(false)}
   })();return()=>{alive=false}},[userId])
 
@@ -33,7 +33,7 @@ export default function MediaCenter({ userId, onNotice, onListingsChanged }: Pro
     const {error:uploadError}=await supabase.storage.from('loka-avatars').upload(path,avatar,{upsert:false,contentType:avatar.type})
     if(uploadError){onNotice('Envoi de la photo impossible. Vérifie le bucket loka-avatars.');setSaving(false);return}
     const {data}=supabase.storage.from('loka-avatars').getPublicUrl(path)
-    const {error:updateError}=await supabase.from('profiles').update({avatar_url:data.publicUrl}).eq('id',userId)
+    const {error:updateError}=await supabase.from('loka_profiles').update({avatar_url:data.publicUrl}).eq('id',userId)
     if(updateError){onNotice('Photo envoyée, mais le profil n’a pas pu être actualisé.');setSaving(false);return}
     setProfile(p=>p?{...p,avatar_url:data.publicUrl}:p);setAvatar(null);onNotice('Photo de profil mise à jour.');setSaving(false)
   }
