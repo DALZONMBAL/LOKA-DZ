@@ -5,17 +5,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
-
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 async function digest(value: string) {
-  const bytes = new TextEncoder().encode(value)
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// A private internal email prevents TESTE and LOKA from sharing email identities.
+async function lokaAuthEmail(phone: string) {
+  return `loka-${(await digest(phone)).slice(0, 40)}@auth.loka-dz.invalid`
 }
 
 Deno.serve(async (req) => {
@@ -33,24 +33,20 @@ Deno.serve(async (req) => {
     const action = String(body.action ?? '')
     const pin = String(body.pin ?? '')
     const identifier = String(body.identifier ?? (action === 'register' ? body.email ?? body.phone ?? '' : '')).trim()
-    const forwarded = req.headers.get('x-forwarded-for')?.split(',').map((value) => value.trim()).filter(Boolean)
+    const forwarded = req.headers.get('x-forwarded-for')?.split(',').map(v => v.trim()).filter(Boolean)
     const ip = req.headers.get('cf-connecting-ip') ?? forwarded?.[forwarded.length - 1] ?? 'unknown'
 
     if (!/^\d{6}$/.test(pin)) return json({ error: 'Le PIN doit contenir exactement 6 chiffres.' }, 400)
     if (!['register', 'login'].includes(action)) return json({ error: 'Demande invalide.' }, 400)
 
-    const rateKey = action + ':' + identifier.toLowerCase()
-    const identifierHash = await digest(rateKey)
+    const identifierHash = await digest(action + ':' + identifier.toLowerCase())
     const ipHash = await digest(ip)
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString()
-
     const [{ count: byIdentifier }, { count: byIp }] = await Promise.all([
       admin.from('auth_attempts').select('*', { count: 'exact', head: true }).eq('identifier_hash', identifierHash).gte('created_at', since),
       admin.from('auth_attempts').select('*', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('created_at', since),
     ])
-    if ((byIdentifier ?? 0) >= 6 || (byIp ?? 0) >= 20) {
-      return json({ error: 'Trop de tentatives. Réessaie dans 15 minutes.' }, 429)
-    }
+    if ((byIdentifier ?? 0) >= 6 || (byIp ?? 0) >= 20) return json({ error: 'Trop de tentatives. Réessaie dans 15 minutes.' }, 429)
     await admin.from('auth_attempts').insert({ identifier_hash: identifierHash, ip_hash: ipHash })
 
     if (action === 'register') {
@@ -61,41 +57,44 @@ Deno.serve(async (req) => {
       if (!/^\+?[0-9]{8,19}$/.test(phone)) return json({ error: 'Entre un numéro de téléphone valide avec indicatif si nécessaire.' }, 400)
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Entre une adresse e-mail valide.' }, 400)
 
-      const { data: existingPhone } = await admin.from('profiles').select('id').eq('phone', phone).maybeSingle()
-      if (existingPhone) return json({ error: 'Ce numéro est déjà associé à un compte.' }, 409)
+      const [{ data: existingPhone }, { data: existingEmail }] = await Promise.all([
+        admin.from('profiles').select('id').eq('phone', phone).maybeSingle(),
+        admin.from('profiles').select('id').eq('email', email).maybeSingle(),
+      ])
+      if (existingPhone || existingEmail) return json({ error: 'Ce téléphone ou cet e-mail est déjà utilisé sur LOKA DZ.' }, 409)
 
+      const authEmail = await lokaAuthEmail(phone)
       const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email,
+        email: authEmail,
         password: pin,
         email_confirm: true,
-        user_metadata: { full_name: fullName, phone },
+        app_metadata: { app: 'loka' },
+        user_metadata: { app: 'loka', full_name: fullName, phone },
       })
-      if (createError || !created.user) {
-        return json({ error: 'Impossible de créer ce compte. Vérifie les informations ou essaie de te connecter.' }, 400)
-      }
+      if (createError || !created.user) return json({ error: 'Impossible de créer ce compte LOKA DZ. Réessaie plus tard.' }, 400)
 
-      const { error: profileError } = await admin.from('profiles').insert({
-        id: created.user.id, full_name: fullName, phone, email,
-      })
+      const { error: profileError } = await admin.from('profiles').insert({ id: created.user.id, full_name: fullName, phone, email })
       if (profileError) {
         await admin.auth.admin.deleteUser(created.user.id)
-        return json({ error: 'Le compte n’a pas pu être finalisé. Vérifie que le téléphone et l’e-mail ne sont pas déjà utilisés.' }, 409)
+        return json({ error: 'Le compte LOKA DZ n’a pas pu être finalisé. Vérifie les coordonnées saisies.' }, 409)
       }
-      const { data: signed, error: signError } = await publicAuth.auth.signInWithPassword({ email, password: pin })
-      if (signError || !signed.session) return json({ error: 'Compte créé. Connecte-toi avec ton e-mail et ton PIN.' }, 200)
+      const { data: signed, error: signError } = await publicAuth.auth.signInWithPassword({ email: authEmail, password: pin })
+      if (signError || !signed.session) return json({ error: 'Compte créé. Connecte-toi avec ton téléphone ou ton e-mail et ton PIN.' })
       return json({ access_token: signed.session.access_token, refresh_token: signed.session.refresh_token, user: signed.user })
     }
 
     if (!identifier) return json({ error: 'Entre ton téléphone ou ton e-mail.' }, 400)
-    let email = identifier.toLowerCase()
-    if (!identifier.includes('@')) {
-      const phone = identifier.replace(/[\s().-]/g, '')
-      const { data: profile } = await admin.from('profiles').select('email').eq('phone', phone).maybeSingle()
-      if (!profile?.email) return json({ error: 'Identifiants incorrects.' }, 401)
-      email = profile.email
-    }
-    const { data: signed, error: signError } = await publicAuth.auth.signInWithPassword({ email, password: pin })
-    if (signError || !signed.session) return json({ error: 'Identifiants incorrects.' }, 401)
+    const lookup = identifier.includes('@')
+      ? admin.from('profiles').select('id').eq('email', identifier.toLowerCase()).maybeSingle()
+      : admin.from('profiles').select('id').eq('phone', identifier.replace(/[\s().-]/g, '')).maybeSingle()
+    const { data: profile } = await lookup
+    if (!profile?.id) return json({ error: 'Identifiants LOKA DZ incorrects.' }, 401)
+
+    const { data: authRecord, error: userError } = await admin.auth.admin.getUserById(profile.id)
+    const authEmail = authRecord?.user?.email
+    if (userError || !authEmail || authRecord.user.app_metadata?.app !== 'loka') return json({ error: 'Identifiants LOKA DZ incorrects.' }, 401)
+    const { data: signed, error: signError } = await publicAuth.auth.signInWithPassword({ email: authEmail, password: pin })
+    if (signError || !signed.session) return json({ error: 'Identifiants LOKA DZ incorrects.' }, 401)
     return json({ access_token: signed.session.access_token, refresh_token: signed.session.refresh_token, user: signed.user })
   } catch {
     return json({ error: 'Une erreur est survenue. Réessaie plus tard.' }, 500)
