@@ -118,7 +118,7 @@ function App() {
       {item.name==='Profil'&&<CircleUserRound size={24} strokeWidth={1.7}/>}
     </span>{item.name==='Messages'&&<i className="notification-dot"/>}</button>)}</nav>
     <footer><span>LOKA DZ</span> · Un projet de Dalzon Entreprise · <a href="./legal.html" style={{color:"inherit",textDecoration:"underline"}}>Confidentialité & informations légales</a></footer>
-    {authOpen&&<AuthModal onClose={()=>setAuthOpen(false)} onAuthenticated={name=>setAccountName(name)}/>}
+    {authOpen&&<AuthModal onClose={()=>setAuthOpen(false)} onAuthenticated={(name,id)=>{setAccountName(name);setUserId(id)}}/>}
   </div>
 }
 export default App
