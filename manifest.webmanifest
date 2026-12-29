@@ -1,19 +1,29 @@
 {
+  "id": "./",
   "name": "LOKA DZ",
   "short_name": "LOKA DZ",
-  "description": "Acheter et vendre à Goma.",
+  "description": "LOKA DZ — Achète, vends et trouve des articles près de chez toi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#081a2e",
   "theme_color": "#081a2e",
+  "categories": ["shopping", "social"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./loka-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./loka-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
