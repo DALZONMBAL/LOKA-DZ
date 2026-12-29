@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// GitHub Pages publie ce projet sous /LOKA-DZ/ et non à la racine du domaine.
+// Chemins relatifs : fonctionne sur GitHub Pages dans /LOKA-DZ/ et en aperçu.
 export default defineConfig({
-  base: '/LOKA-DZ/',
+  base: './',
   plugins: [react()],
 })
