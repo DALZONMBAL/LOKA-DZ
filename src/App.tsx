@@ -7,7 +7,7 @@ const listings: Listing[] = [
   { id:2, title:'Ordinateur portable HP', price:'420 000 FC', area:'Centre-ville, Goma', category:'Informatique', condition:'Bon état', image:'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=85' },
   { id:3, title:'Canapé 3 places', price:'280 000 FC', area:'Katindo, Goma', category:'Maison', condition:'Très bon état', image:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=85' },
   { id:4, title:'Vélo urbain', price:'160 000 FC', area:'Majengo, Goma', category:'Véhicules', condition:'Bon état', image:'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=900&q=85' },
-  { id:5, title:'Sneakers classiques', price:'45 000 FC', area:'Les Volcans, Goma', category:'Mode', condition:'Comme neuf', image:'https://images.unsplash.com/photo-154 обув?auto=format&fit=crop&w=900&q=85' },
+  { id:5, title:'Sneakers classiques', price:'45 000 FC', area:'Les Volcans, Goma', category:'Mode', condition:'Comme neuf', image:'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85' },
   { id:6, title:'Écouteurs sans fil', price:'35 000 FC', area:'Birere, Goma', category:'Téléphones', condition:'Très bon état', image:'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?auto=format&fit=crop&w=900&q=85' }
 ]
 const categories = [
