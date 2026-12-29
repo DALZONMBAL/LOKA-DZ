@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react'
-import { Search, MapPin, Heart, Plus, SlidersHorizontal, ArrowUpRight, Smartphone, Laptop, Sofa, Shirt, Bike, Package, ShieldCheck, MessageCircle, Sparkles, House, Send, CircleUserRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, MapPin, Heart, Plus, SlidersHorizontal, ArrowUpRight, Smartphone, Laptop, Sofa, Shirt, Bike, Package, ShieldCheck, Sparkles, House, Send, CircleUserRound, LogOut } from 'lucide-react'
+import AuthModal from './components/AuthModal'
+import { supabase } from './lib/supabase'
 
 type Listing = { id:number; title:string; price:string; area:string; category:string; condition:string; image:string; tag?:string }
 const listings: Listing[] = [
@@ -19,6 +21,27 @@ function App() {
   const [active,setActive]=useState('Tout')
   const [favorites,setFavorites]=useState<number[]>([])
   const [activeTab,setActiveTab]=useState('Accueil')
+  const [authOpen,setAuthOpen]=useState(false)
+  const [accountName,setAccountName]=useState('')
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({data}) => setAccountName(data.session?.user.user_metadata?.full_name || ''))
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+      setAccountName(session?.user.user_metadata?.full_name || '')
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+  const handleNav = (name:string) => {
+    setActiveTab(name)
+    if (name === 'Profil' && !accountName) setAuthOpen(true)
+    if (name === 'Accueil') window.scrollTo({top:0,behavior:'smooth'})
+    if (name === 'Explorer') document.querySelector('.listing-section')?.scrollIntoView({behavior:'smooth'})
+  }
+  const signOut = async () => {
+    if (supabase) await supabase.auth.signOut()
+    setAccountName('')
+    setActiveTab('Accueil')
+  }
   const filtered=useMemo(()=>listings.filter(x=>(active==='Tout'||x.category===active)&&(`${x.title} ${x.area} ${x.category}`.toLowerCase().includes(query.toLowerCase()))),[active,query])
   const toggleFavorite=(id:number)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])
   const navItems = [
@@ -34,7 +57,7 @@ function App() {
         <a className="brand" href="#" aria-label="LOKA DZ accueil"><span className="brand-mark">L</span><span>LOKA <b>DZ</b><small>ACHÈTE. VENDS. TROUVE.</small></span></a>
         <div className="header-actions">
           <div className="location"><MapPin size={15}/><span>Goma, RDC</span><span className="chevron">⌄</span></div>
-          <button className="signin-btn" onClick={()=>setActiveTab('Profil')}>S'identifier</button>
+          <button className="signin-btn" onClick={()=>accountName ? signOut() : setAuthOpen(true)}>{accountName ? <><LogOut size={15}/> Déconnexion</> : "S'identifier"}</button>
         </div>
       </div>
       <section className="search-wrap" aria-label="Recherche">
@@ -67,7 +90,7 @@ function App() {
       <section className="trust-strip"><div className="trust-icon"><ShieldCheck size={21}/></div><div><b>Achète avec prudence</b><span>Rencontre le vendeur dans un lieu public et vérifie l'article avant de payer.</span></div><ArrowUpRight size={18}/></section>
     </main>
     <nav className="floating-nav" aria-label="Navigation principale">
-      {navItems.map(item=><button key={item.name} onClick={()=>setActiveTab(item.name)} className={activeTab===item.name?'nav-active':''} aria-label={item.label} title={item.label}>
+      {navItems.map(item=><button key={item.name} onClick={()=>handleNav(item.name)} className={activeTab===item.name?'nav-active':''} aria-label={item.label} title={item.label}>
         <span className="nav-icon">
           {item.name==='Accueil'&&<House size={23} strokeWidth={1.8}/>}
           {item.name==='Vidéos'&&<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
@@ -79,6 +102,7 @@ function App() {
       </button>)}
     </nav>
     <footer><span>LOKA DZ</span> · Un projet de Dalzon Entreprise</footer>
+    {authOpen && <AuthModal onClose={()=>setAuthOpen(false)} onAuthenticated={(name)=>setAccountName(name)}/>}
   </div>
 }
 export default App
