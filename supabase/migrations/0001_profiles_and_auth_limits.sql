@@ -42,3 +42,26 @@ create index if not exists auth_attempts_ip_created_idx
 
 alter table public.auth_attempts enable row level security;
 revoke all on public.auth_attempts from anon, authenticated;
+
+-- Users may edit their display name, but identity fields must stay in sync
+-- with Supabase Auth and can only be changed through a trusted server workflow.
+create or replace function public.prevent_profile_identity_change()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null and (
+    new.phone is distinct from old.phone or
+    new.email is distinct from old.email
+  ) then
+    raise exception 'Phone and email changes require account support.';
+  end if;
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_identity_guard on public.profiles;
+create trigger profiles_identity_guard
+before update on public.profiles
+for each row execute function public.prevent_profile_identity_change();
