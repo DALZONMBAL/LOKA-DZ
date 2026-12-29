@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, MapPin, Heart, Plus, SlidersHorizontal, ArrowUpRight, Smartphone, Laptop, Sofa, Shirt, Bike, Package, ShieldCheck, MessageCircle, Sparkles, Menu } from 'lucide-react'
+import { Search, MapPin, Heart, Plus, SlidersHorizontal, ArrowUpRight, Smartphone, Laptop, Sofa, Shirt, Bike, Package, ShieldCheck, MessageCircle, Sparkles, House, Send, CircleUserRound } from 'lucide-react'
 
 type Listing = { id:number; title:string; price:string; area:string; category:string; condition:string; image:string; tag?:string }
 const listings: Listing[] = [
@@ -21,11 +21,25 @@ function App() {
   const [activeTab,setActiveTab]=useState('Accueil')
   const filtered=useMemo(()=>listings.filter(x=>(active==='Tout'||x.category===active)&&(`${x.title} ${x.area} ${x.category}`.toLowerCase().includes(query.toLowerCase()))),[active,query])
   const toggleFavorite=(id:number)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])
+  const navItems = [
+    {name:'Accueil',label:'Accueil'},
+    {name:'Vidéos',label:'Vidéos'},
+    {name:'Messages',label:'Messages'},
+    {name:'Explorer',label:'Explorer'},
+    {name:'Profil',label:'Profil'}
+  ]
   return <div className="app-shell">
-    <header className="topbar">
-      <a className="brand" href="#"><span className="brand-mark">L</span><span>LOKA <b>DZ</b><small>ACHÈTE. VENDS. TROUVE.</small></span></a>
-      <div className="location"><MapPin size={15}/><span>Goma, RDC</span><span className="chevron">⌄</span></div>
-      <button className="avatar" aria-label="Ouvrir le profil"><Menu size={19}/></button>
+    <header className="site-header">
+      <div className="topbar">
+        <a className="brand" href="#" aria-label="LOKA DZ accueil"><span className="brand-mark">L</span><span>LOKA <b>DZ</b><small>ACHÈTE. VENDS. TROUVE.</small></span></a>
+        <div className="header-actions">
+          <div className="location"><MapPin size={15}/><span>Goma, RDC</span><span className="chevron">⌄</span></div>
+          <button className="signin-btn" onClick={()=>setActiveTab('Profil')}>S'identifier</button>
+        </div>
+      </div>
+      <section className="search-wrap" aria-label="Recherche">
+        <div className="searchbox"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Recherchez une marque, un produit..." aria-label="Rechercher une marque ou un produit"/><button aria-label="Filtres"><SlidersHorizontal size={18}/></button></div>
+      </section>
     </header>
     <main>
       <section className="hero">
@@ -37,9 +51,6 @@ function App() {
         </div>
         <div className="hero-orb orb-one"></div><div className="hero-orb orb-two"></div>
         <div className="hero-note"><span className="pulse"></span> Des annonces près de toi <b>à Goma</b></div>
-      </section>
-      <section className="search-wrap">
-        <div className="searchbox"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Que recherchez-vous aujourd'hui ?"/><button aria-label="Filtres"><SlidersHorizontal size={18}/></button></div>
       </section>
       <section className="category-section">
         <div className="section-heading"><div><span className="eyebrow muted">EXPLORER</span><h2>Les catégories</h2></div><button className="text-link" onClick={()=>setActive('Tout')}>Tout voir <ArrowUpRight size={15}/></button></div>
@@ -55,7 +66,18 @@ function App() {
       </section>
       <section className="trust-strip"><div className="trust-icon"><ShieldCheck size={21}/></div><div><b>Achète avec prudence</b><span>Rencontre le vendeur dans un lieu public et vérifie l'article avant de payer.</span></div><ArrowUpRight size={18}/></section>
     </main>
-    <nav className="bottom-nav">{[{name:'Accueil',icon:Package},{name:'Explorer',icon:Search},{name:'Publier',icon:Plus},{name:'Messages',icon:MessageCircle},{name:'Profil',icon:Menu}].map(({name,icon:Icon})=><button key={name} onClick={()=>setActiveTab(name)} className={activeTab===name?'current':''}><span className={name==='Publier'?'publish-icon':''}><Icon size={20}/></span><small>{name}</small></button>)}</nav>
+    <nav className="floating-nav" aria-label="Navigation principale">
+      {navItems.map(item=><button key={item.name} onClick={()=>setActiveTab(item.name)} className={activeTab===item.name?'nav-active':''} aria-label={item.label} title={item.label}>
+        <span className="nav-icon">
+          {item.name==='Accueil'&&<House size={23} strokeWidth={1.8}/>}
+          {item.name==='Vidéos'&&<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
+          {item.name==='Messages'&&<Send size={22} strokeWidth={1.8}/>}
+          {item.name==='Explorer'&&<Search size={23} strokeWidth={1.8}/>}
+          {item.name==='Profil'&&<CircleUserRound size={24} strokeWidth={1.7}/>}
+        </span>
+        {(item.name==='Messages'||item.name==='Profil')&&<i className="notification-dot"/>}
+      </button>)}
+    </nav>
     <footer><span>LOKA DZ</span> · Un projet de Dalzon Entreprise</footer>
   </div>
 }
